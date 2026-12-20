@@ -24,7 +24,7 @@ SHOPEE_ENDPOINT = env("SHOPEE_ENDPOINT", "https://open-api.affiliate.shopee.com.
 # Instagram (Instagram API com login do Instagram, grátis)
 IG_USER_ID = env("IG_USER_ID")
 IG_TOKEN = env("IG_TOKEN")
-IG_API = env("IG_API", "https://graph.instagram.com/v24.0")
+IG_API = env("IG_API", "https://graph.instagram.com/v24.0")  # detectado automaticamente em instagram.conta()
 
 # Imagens públicas: GitHub Pages deste repositório (grátis em repositório público).
 # Ex.: https://seuusuario.github.io/achados

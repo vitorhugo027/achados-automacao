@@ -5,10 +5,39 @@ import requests
 
 from . import config
 
+# O token pode vir do login do Instagram (graph.instagram.com) ou do login do Facebook /
+# usuário do sistema (graph.facebook.com). Descobrimos qual funciona na primeira chamada.
+HOSTS = ["https://graph.instagram.com/v24.0", "https://graph.facebook.com/v24.0"]
+_base: str | None = None
+
+
+def conta() -> dict:
+    """Confere o token e devolve {'base', 'username', 'id'} da conta que ele controla."""
+    global _base
+    erros = []
+    for host in ([config.IG_API] if config.IG_API not in HOSTS else []) + HOSTS:
+        r = requests.get(f"{host}/{config.IG_USER_ID}", timeout=30,
+                         params={"fields": "id,username", "access_token": config.IG_TOKEN})
+        if r.ok and r.json().get("username"):
+            _base = host
+            return {"base": host, **r.json()}
+        erros.append(f"{host}: {r.status_code} {r.text[:200]}")
+    raise RuntimeError("Token do Instagram não funcionou:\n" + "\n".join(erros))
+
+
+def _api() -> str:
+    return _base or conta()["base"]
+
+
+def limite_publicacao() -> dict:
+    r = requests.get(f"{_api()}/{config.IG_USER_ID}/content_publishing_limit", timeout=30,
+                     params={"fields": "quota_usage,config", "access_token": config.IG_TOKEN})
+    return r.json()
+
 
 def _post(caminho: str, **params) -> dict:
     params["access_token"] = config.IG_TOKEN
-    r = requests.post(f"{config.IG_API}/{caminho}", data=params, timeout=60)
+    r = requests.post(f"{_api()}/{caminho}", data=params, timeout=60)
     if r.status_code >= 400:
         raise RuntimeError(f"Instagram recusou {caminho}: {r.text}")
     return r.json()
@@ -17,7 +46,7 @@ def _post(caminho: str, **params) -> dict:
 def _esperar(container_id: str, limite_s: int = 300) -> None:
     inicio = time.time()
     while time.time() - inicio < limite_s:
-        r = requests.get(f"{config.IG_API}/{container_id}",
+        r = requests.get(f"{_api()}/{container_id}",
                          params={"fields": "status_code", "access_token": config.IG_TOKEN}, timeout=30)
         status = r.json().get("status_code")
         if status == "FINISHED":

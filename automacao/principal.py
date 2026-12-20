@@ -136,6 +136,16 @@ def testar() -> int:
         print("Telegram: mensagem de teste enviada.")
     else:
         print("Telegram: segredos ainda não configurados.")
+    if config.IG_TOKEN and config.IG_USER_ID:
+        from . import instagram
+        try:
+            c = instagram.conta()
+            print(f"Instagram: token OK, conta @{c['username']} (id {c['id']}) via {c['base']}")
+            print(f"Instagram: limite de publicação: {instagram.limite_publicacao()}")
+        except RuntimeError as erro:
+            print(f"Instagram: FALHOU. {erro}")
+    else:
+        print("Instagram: segredos ainda não configurados.")
     return 0
 
 
