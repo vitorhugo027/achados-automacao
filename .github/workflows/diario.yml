@@ -1,0 +1,51 @@
+name: Posts diários
+on:
+  schedule:
+    - cron: "0 10 * * *"        # 7h (Brasília): monta o post e manda a prévia no Telegram
+    - cron: "0 15,18,22 * * *"  # 12h, 15h e 19h (Brasília): publica se você já aprovou
+  workflow_dispatch:
+    inputs:
+      acao: { description: "gerar ou publicar", required: true, default: "gerar" }
+      data: { description: "AAAA-MM-DD (vazio = hoje)", required: false }
+
+permissions:
+  contents: write   # para salvar as imagens do dia no repositório (servidas pelo GitHub Pages)
+
+concurrency: { group: posts, cancel-in-progress: false }
+
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Rodar
+        env:
+          SIMULADO: ${{ vars.SIMULADO || '1' }}
+          EXIGIR_APROVACAO: ${{ vars.EXIGIR_APROVACAO || '1' }}
+          PERFIL: ${{ vars.PERFIL }}
+          URL_PUBLICA: ${{ vars.URL_PUBLICA }}
+          SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
+          SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          ACAO="${{ github.event.inputs.acao }}"
+          if [ -z "$ACAO" ]; then
+            if [ "${{ github.event.schedule }}" = "0 10 * * *" ]; then ACAO=gerar; else ACAO=publicar; fi
+          fi
+          DATA="${{ github.event.inputs.data }}"
+          python -m automacao.principal "$ACAO" ${DATA:+--data "$DATA"}
+      - name: Salvar post do dia no repositório
+        if: ${{ vars.SIMULADO == '0' }}
+        run: |
+          git config user.name "automacao-achados"
+          git config user.email "automacao-achados@users.noreply.github.com"
+          git add saida
+          git diff --cached --quiet || (git commit -m "post do dia" && git push)
+          # espera o GitHub Pages publicar as imagens antes do Instagram tentar baixá-las
+          sleep 90
