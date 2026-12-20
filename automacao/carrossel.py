@@ -118,6 +118,7 @@ def montar(pasta: Path, titulo: str, itens: list[dict], perfil: str, com_video: 
                 arquivo = video.baixar(url, brutos / f"produto_{n}.mp4")
         videos.append(arquivo)
 
+    print(f"Vídeos encontrados: {sum(1 for v in videos if v)} de {len(itens)} produtos")
     caminhos = []
     primeiro_video = next((v for v in videos if v), None)
     if primeiro_video:
