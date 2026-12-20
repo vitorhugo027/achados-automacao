@@ -101,17 +101,41 @@ def final(perfil: str) -> Image.Image:
     return img
 
 
-def montar(pasta: Path, titulo: str, itens: list[dict], perfil: str) -> list[Path]:
-    """itens: [{nome, beneficio, preco, imagem_url}] -> salva PNGs e devolve os caminhos."""
+def montar(pasta: Path, titulo: str, itens: list[dict], perfil: str, com_video: bool = True) -> list[Path]:
+    """itens: [{nome, beneficio, preco, imagem_url, pagina}] -> salva as lâminas e devolve os caminhos.
+    Cada produto vira vídeo quando o anúncio tem vídeo; senão, foto."""
+    from . import video
     pasta.mkdir(parents=True, exist_ok=True)
+    brutos = pasta / "videos_originais"
     fotos = [baixar_imagem(i["imagem_url"]) for i in itens]
-    laminas = [capa(titulo, fotos, perfil)]
-    for n, (item, foto) in enumerate(zip(itens, fotos), start=1):
-        laminas.append(lamina_produto(n, item["nome"], item["beneficio"], item["preco"], foto))
-    laminas.append(final(perfil))
+    videos: list[Path | None] = []
+    for n, item in enumerate(itens, start=1):
+        arquivo = None
+        if com_video and item.get("pagina"):
+            url = video.url_do_video(item["pagina"])
+            if url:
+                brutos.mkdir(exist_ok=True)
+                arquivo = video.baixar(url, brutos / f"produto_{n}.mp4")
+        videos.append(arquivo)
+
     caminhos = []
-    for n, lamina in enumerate(laminas, start=1):
-        caminho = pasta / f"lamina_{n:02d}.jpg"
-        lamina.save(caminho, "JPEG", quality=90)  # a API do Instagram aceita só JPEG em imagens
-        caminhos.append(caminho)
+    primeiro_video = next((v for v in videos if v), None)
+    if primeiro_video:
+        caminhos.append(video.montar_lamina(primeiro_video, video.sobreposicao_capa(titulo, perfil),
+                                            pasta / "lamina_01.mp4"))
+    else:
+        capa(titulo, fotos, perfil).save(pasta / "lamina_01.jpg", "JPEG", quality=90)
+        caminhos.append(pasta / "lamina_01.jpg")
+    for n, (item, foto, vid) in enumerate(zip(itens, fotos, videos), start=1):
+        nome_arquivo = pasta / f"lamina_{n + 1:02d}"
+        if vid:
+            arte = video.sobreposicao_produto(n, item["nome"], item["beneficio"], item["preco"])
+            caminhos.append(video.montar_lamina(vid, arte, nome_arquivo.with_suffix(".mp4")))
+        else:
+            lamina_produto(n, item["nome"], item["beneficio"], item["preco"], foto).save(
+                nome_arquivo.with_suffix(".jpg"), "JPEG", quality=90)  # a API do Instagram aceita só JPEG
+            caminhos.append(nome_arquivo.with_suffix(".jpg"))
+    fim = pasta / f"lamina_{len(itens) + 2:02d}.jpg"
+    final(perfil).save(fim, "JPEG", quality=90)
+    caminhos.append(fim)
     return caminhos

@@ -66,3 +66,14 @@ def test_telegram_so_vale_clique_do_dono(monkeypatch):
     monkeypatch.setattr(telegram, "_api", lambda metodo, **k: updates if metodo == "getUpdates" else True)
     assert telegram.decisao("2027-01-04") == "aprovar"
     assert telegram.decisao("2027-01-06") is None
+
+
+def test_acha_video_no_html_da_pagina(monkeypatch):
+    from automacao import video
+
+    class Resp:
+        status_code = 200
+        text = ('"video_info_list":[{"url":"https:\\/\\/down-ws-br.vod.susercontent.com\\/api\\/v4\\/x.16000081.mp4"},'
+                '{"url":"https://mms.vod.susercontent.com/api/v4/x.default.mp4"}] "https://outro.site/a.mp4"')
+    monkeypatch.setattr(video.requests, "get", lambda *a, **k: Resp())
+    assert video.url_do_video("https://shopee.com.br/product/1/2") == "https://mms.vod.susercontent.com/api/v4/x.default.mp4"

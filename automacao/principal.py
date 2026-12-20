@@ -50,7 +50,8 @@ def gerar(data: str, previa_real: bool = False) -> int:
     texto = escrever(pauta, candidatos, quantidade)
 
     itens = [{"nome": e.nome_curto, "beneficio": e.beneficio, "preco": faixa_preco(e.produto.preco),
-              "imagem_url": e.produto.imagem_url, "link": e.produto.link, "loja": e.produto.loja}
+              "imagem_url": e.produto.imagem_url, "link": e.produto.link, "loja": e.produto.loja,
+              "pagina": e.produto.pagina}
              for e in texto.produtos]
     laminas = montar(pasta, texto.titulo_capa, itens, config.PERFIL)
 

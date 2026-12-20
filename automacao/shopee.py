@@ -16,7 +16,7 @@ from .modelos import Produto
 # com frequência quando recebe "variables".
 CONSULTA = (
     "{ productOfferV2(keyword: %s, sortType: %d, page: 1, limit: %d) "
-    "{ nodes { productName priceMin commissionRate imageUrl offerLink ratingStar sales } } }"
+    "{ nodes { itemId shopId productName priceMin commissionRate imageUrl offerLink ratingStar sales } } }"
 )
 ORDEM_MAIS_VENDIDOS = 2
 ERROS_TEMPORARIOS = {10000, 10030}
@@ -69,5 +69,6 @@ def buscar(termo: str, limite: int = 15) -> list[Produto]:
             nota=float(n.get("ratingStar") or 0),
             comissao=float(n.get("commissionRate") or 0),
             busca=termo,
+            pagina=f"https://shopee.com.br/product/{n['shopId']}/{n['itemId']}" if n.get("itemId") else "",
         ))
     return produtos

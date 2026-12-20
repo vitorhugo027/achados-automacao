@@ -20,7 +20,8 @@ def enviar_previa(post_id: str, laminas: list[Path], legenda: str) -> None:
     for inicio in range(0, len(laminas), 10):  # álbum de até 10 fotos
         lote = laminas[inicio:inicio + 10]
         arquivos = {f"f{i}": open(c, "rb") for i, c in enumerate(lote)}
-        midia = [{"type": "photo", "media": f"attach://f{i}"} for i in range(len(lote))]
+        midia = [{"type": "video" if c.suffix == ".mp4" else "photo", "media": f"attach://f{i}"}
+                 for i, c in enumerate(lote)]
         _api("sendMediaGroup", data={"chat_id": config.TELEGRAM_CHAT_ID, "media": json.dumps(midia)}, files=arquivos)
     teclado = {"inline_keyboard": [[
         {"text": "✅ Aprovar", "callback_data": f"aprovar:{post_id}"},

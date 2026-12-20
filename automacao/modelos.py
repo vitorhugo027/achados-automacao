@@ -12,6 +12,7 @@ class Produto:
     nota: float = 0.0
     comissao: float = 0.0
     busca: str = ""      # termo de busca que trouxe o produto
+    pagina: str = ""     # página do produto (para achar o vídeo do anúncio)
 
     def dict(self):
         return asdict(self)
