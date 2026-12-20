@@ -30,7 +30,8 @@ def coletar_candidatos(pauta) -> list[Produto]:
     return candidatos
 
 
-def gerar(data: str) -> int:
+def gerar(data: str, previa_real: bool = False) -> int:
+    """previa_real: busca produtos de verdade e manda a prévia no Telegram, mesmo no modo simulado."""
     pauta = pauta_do_dia(data)
     if pauta is None:
         print(f"Sem post no calendário para {data}.")
@@ -41,10 +42,11 @@ def gerar(data: str) -> int:
 
     pasta = config.SAIDA / data
     quantidade = 7 if pauta.tema.startswith("7 ") else 5
-    if config.SIMULADO:
+    if config.SIMULADO and not previa_real:
         candidatos = simulado.produtos(pauta, pasta / "fotos")
     else:
         candidatos = coletar_candidatos(pauta)
+        print(f"{len(candidatos)} produtos encontrados nas buscas: {[b.termo for b in pauta.buscas]}")
     texto = escrever(pauta, candidatos, quantidade)
 
     itens = [{"nome": e.nome_curto, "beneficio": e.beneficio, "preco": faixa_preco(e.produto.preco),
@@ -59,8 +61,14 @@ def gerar(data: str) -> int:
     _pagina_de_links(pasta, pauta.tema, itens)
     _pagina_da_bio()
 
-    if config.SIMULADO:
+    if config.SIMULADO and not previa_real:
         print(f"[simulado] {len(laminas)} lâminas, legenda e página de links salvas em {pasta}")
+        return 0
+    if previa_real:
+        from . import telegram
+        telegram.avisar(f"PRÉVIA DE TESTE (não será publicada): {pauta.tema}")
+        telegram.enviar_previa(data, laminas, texto.legenda)
+        print("Prévia de teste enviada no Telegram.")
         return 0
     if config.EXIGIR_APROVACAO:
         from . import telegram
@@ -133,11 +141,13 @@ def testar() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("acao", choices=["gerar", "publicar", "testar"])
+    ap.add_argument("acao", choices=["gerar", "publicar", "testar", "previa"])
     ap.add_argument("--data", default=datetime.now(BRASILIA).strftime("%Y-%m-%d"))
     args = ap.parse_args()
     if args.acao == "testar":
         return testar()
+    if args.acao == "previa":
+        return gerar(args.data, previa_real=True)
     return gerar(args.data) if args.acao == "gerar" else publicar(args.data)
 
 
