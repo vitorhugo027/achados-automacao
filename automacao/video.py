@@ -22,8 +22,10 @@ def url_do_video(pagina: str) -> str | None:
     """Procura o vídeo do anúncio no HTML da página do produto. Prefere o de maior qualidade."""
     try:
         r = requests.get(pagina, headers=CAB, timeout=30)
-    except requests.RequestException:
+    except requests.RequestException as erro:
+        print(f"Vídeo: falha ao abrir {pagina}: {erro}")
         return None
+    print(f"Vídeo: {pagina} -> HTTP {r.status_code}, {len(r.text)} bytes, {r.text.count('.mp4')} menções a .mp4")
     if r.status_code != 200:
         return None
     urls = {u.replace("\\/", "/").replace("\\u002F", "/") for u in PADRAO_VIDEO.findall(r.text)}

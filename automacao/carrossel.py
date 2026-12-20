@@ -111,6 +111,8 @@ def montar(pasta: Path, titulo: str, itens: list[dict], perfil: str, com_video: 
     videos: list[Path | None] = []
     for n, item in enumerate(itens, start=1):
         arquivo = None
+        if not item.get("pagina"):
+            print(f"Vídeo: produto {n} sem página (link: {item.get('link')})")
         if com_video and item.get("pagina"):
             url = video.url_do_video(item["pagina"])
             if url:
