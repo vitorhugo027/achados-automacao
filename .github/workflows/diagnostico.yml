@@ -1,13 +1,12 @@
-name: Diagnóstico de vídeo
-on:
-  workflow_dispatch:
-    inputs:
-      shop: { required: true, default: "460830247" }
-      item: { required: true, default: "22895004041" }
+name: Diagnóstico da API da Shopee
+on: workflow_dispatch
 jobs:
   rodar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: pip install requests
-      - run: python ferramentas/diagnostico_video.py "${{ github.event.inputs.shop }}" "${{ github.event.inputs.item }}"
+      - run: python ferramentas/diagnostico_video.py
+        env:
+          SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
+          SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
