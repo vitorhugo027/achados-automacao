@@ -24,3 +24,13 @@ for nome, url in URLS.items():
         print(f"{nome}: HTTP {r.status_code}, {len(texto)} bytes, '.mp4' aparece {mp4}x, início: {texto[:160]!r}")
     except Exception as e:
         print(f"{nome}: falhou {e}")
+
+import re
+html = requests.get(URLS["pagina"], headers={**CAB, "Accept": "text/html"}, timeout=30).text
+urls = sorted(set(re.findall(r'https?:\\?/\\?/[^"\'\s<>]+?\.mp4', html)))
+print(f"VIDEOS: {len(urls)} URLs .mp4 únicas")
+for u in urls[:15]:
+    print("VIDEO", u.replace("\\/", "/").replace("\\u002F", "/"))
+for m in re.finditer(r'.{120}\.mp4.{60}', html[:]):
+    print("CONTEXTO", m.group(0)[:200].replace("\n", " "))
+    break
