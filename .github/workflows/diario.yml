@@ -41,8 +41,9 @@ jobs:
           DATA="${{ github.event.inputs.data }}"
           python -m automacao.principal "$ACAO" ${DATA:+--data "$DATA"}
       - name: Salvar post do dia no repositório
-        if: ${{ vars.SIMULADO == '0' }}
         run: |
+          # só salva no modo real (comparação em shell: a do GitHub trata variável vazia como '0')
+          if [ "${{ vars.SIMULADO }}" != "0" ]; then echo "Modo simulado: nada salvo."; exit 0; fi
           git config user.name "automacao-achados"
           git config user.email "automacao-achados@users.noreply.github.com"
           git add saida
