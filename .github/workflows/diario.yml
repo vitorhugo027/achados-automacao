@@ -5,7 +5,7 @@ on:
     - cron: "0 15,18,22 * * *"  # 12h, 15h e 19h (Brasília): publica se você já aprovou
   workflow_dispatch:
     inputs:
-      acao: { description: "gerar ou publicar", required: true, default: "gerar" }
+      acao: { description: "gerar, publicar ou testar", required: true, default: "gerar" }
       data: { description: "AAAA-MM-DD (vazio = hoje)", required: false }
 
 permissions:

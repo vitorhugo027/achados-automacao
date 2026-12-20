@@ -120,11 +120,24 @@ def publicar(data: str) -> int:
     return 0
 
 
+def testar() -> int:
+    """Confere as conexões já configuradas, sem publicar nada."""
+    if config.TELEGRAM_TOKEN and config.TELEGRAM_CHAT_ID:
+        from . import telegram
+        telegram.avisar("Teste da automação @elagarimpa0: o Telegram está funcionando ✅")
+        print("Telegram: mensagem de teste enviada.")
+    else:
+        print("Telegram: segredos ainda não configurados.")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("acao", choices=["gerar", "publicar"])
+    ap.add_argument("acao", choices=["gerar", "publicar", "testar"])
     ap.add_argument("--data", default=datetime.now(BRASILIA).strftime("%Y-%m-%d"))
     args = ap.parse_args()
+    if args.acao == "testar":
+        return testar()
     return gerar(args.data) if args.acao == "gerar" else publicar(args.data)
 
 
