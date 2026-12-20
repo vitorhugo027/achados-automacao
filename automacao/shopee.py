@@ -12,14 +12,14 @@ import requests
 from . import config
 from .modelos import Produto
 
-CONSULTA = """
-query Busca($keyword: String, $sortType: Int, $limit: Int) {
-  productOfferV2(keyword: $keyword, sortType: $sortType, page: 1, limit: $limit) {
-    nodes { productName priceMin commissionRate imageUrl offerLink ratingStar sales }
-  }
-}
-"""
+# Argumentos escritos direto na consulta: a API da Shopee responde "System Error" (10000)
+# com frequência quando recebe "variables".
+CONSULTA = (
+    "{ productOfferV2(keyword: %s, sortType: %d, page: 1, limit: %d) "
+    "{ nodes { productName priceMin commissionRate imageUrl offerLink ratingStar sales } } }"
+)
 ORDEM_MAIS_VENDIDOS = 2
+ERROS_TEMPORARIOS = {10000, 10030}
 
 
 def _assinar(corpo: str) -> dict:
@@ -32,18 +32,33 @@ def _assinar(corpo: str) -> dict:
     }
 
 
+def _consultar(termo: str, limite: int, tentativas: int = 3) -> list[dict]:
+    consulta = CONSULTA % (json.dumps(termo, ensure_ascii=False), ORDEM_MAIS_VENDIDOS, limite)
+    for tentativa in range(1, tentativas + 1):
+        corpo = json.dumps({"query": consulta}, separators=(",", ":"), ensure_ascii=False)
+        r = requests.post(config.SHOPEE_ENDPOINT, data=corpo.encode(), headers=_assinar(corpo), timeout=30)
+        r.raise_for_status()
+        dados = r.json()
+        nos = ((dados.get("data") or {}).get("productOfferV2") or {}).get("nodes")
+        if nos is not None:
+            return nos
+        erros = dados.get("errors") or []
+        codigos = {(e.get("extensions") or {}).get("code") for e in erros}
+        if codigos & ERROS_TEMPORARIOS and tentativa < tentativas:
+            time.sleep(3 * tentativa)
+            continue
+        raise RuntimeError(f"Shopee respondeu com erro para '{termo}': {erros}")
+    return []
+
+
 def buscar(termo: str, limite: int = 15) -> list[Produto]:
-    corpo = json.dumps({
-        "query": CONSULTA,
-        "variables": {"keyword": termo, "sortType": ORDEM_MAIS_VENDIDOS, "limit": limite},
-    }, separators=(",", ":"))
-    r = requests.post(config.SHOPEE_ENDPOINT, data=corpo, headers=_assinar(corpo), timeout=30)
-    r.raise_for_status()
-    dados = r.json()
-    if dados.get("errors"):
-        raise RuntimeError(f"Shopee respondeu com erro: {dados['errors']}")
+    try:
+        nos = _consultar(termo, limite)
+    except RuntimeError as erro:
+        print(erro)  # um termo com erro não derruba o post inteiro
+        return []
     produtos = []
-    for n in dados["data"]["productOfferV2"]["nodes"]:
+    for n in nos:
         produtos.append(Produto(
             nome=n["productName"],
             preco=float(n["priceMin"]),
