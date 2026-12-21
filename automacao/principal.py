@@ -22,7 +22,9 @@ BRASILIA = timezone(timedelta(hours=-3))
 def coletar_candidatos(pauta) -> list[Produto]:
     from . import mercadolivre, shopee
     vistos, candidatos = set(), []
+    import time
     for b in pauta.buscas:
+        time.sleep(2)  # a API da Shopee erra mais com pedidos seguidos
         for p in shopee.buscar(b.termo) + mercadolivre.buscar(b.termo):
             if p.link not in vistos:
                 vistos.add(p.link)

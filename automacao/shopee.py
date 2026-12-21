@@ -32,7 +32,7 @@ def _assinar(corpo: str) -> dict:
     }
 
 
-def _consultar(termo: str, limite: int, tentativas: int = 3) -> list[dict]:
+def _consultar(termo: str, limite: int, tentativas: int = 5) -> list[dict]:
     consulta = CONSULTA % (json.dumps(termo, ensure_ascii=False), ORDEM_MAIS_VENDIDOS, limite)
     for tentativa in range(1, tentativas + 1):
         corpo = json.dumps({"query": consulta}, separators=(",", ":"), ensure_ascii=False)
@@ -45,7 +45,7 @@ def _consultar(termo: str, limite: int, tentativas: int = 3) -> list[dict]:
         erros = dados.get("errors") or []
         codigos = {(e.get("extensions") or {}).get("code") for e in erros}
         if codigos & ERROS_TEMPORARIOS and tentativa < tentativas:
-            time.sleep(3 * tentativa)
+            time.sleep(4 * tentativa)
             continue
         raise RuntimeError(f"Shopee respondeu com erro para '{termo}': {erros}")
     return []
