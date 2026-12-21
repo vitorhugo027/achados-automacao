@@ -1,0 +1,23 @@
+name: Teste de vídeo com IA
+on:
+  workflow_dispatch:
+    inputs:
+      comando: { required: true, default: "python ferramentas/espacos_ia.py Lightricks/ltx-video-distilled Wan-AI/Wan2.2-5B" }
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt gradio_client
+      - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: ${{ github.event.inputs.comando }}
+        env:
+          SIMULADO: "1"
+          SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
+          SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PERFIL: ${{ vars.PERFIL }}
