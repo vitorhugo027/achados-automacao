@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from .modelos import Pauta, Produto
 
-NOTA_MINIMA = 4.5
+NOTA_MINIMA = 4.8  # só produtos perto das 5 estrelas
 LIXO = re.compile(r"\b(kit|promo[çc][aã]o|oferta|original|novo|envio imediato|pronta entrega|frete gr[aá]tis|premium|atacado)\b", re.I)
 
 

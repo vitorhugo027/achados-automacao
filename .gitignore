@@ -1,4 +1,4 @@
 __pycache__/
 .env
 saida/*/fotos/
-saida/*/videos_originais/
+saida/*/temporarios/

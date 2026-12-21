@@ -28,9 +28,9 @@ def test_assinatura_shopee(monkeypatch):
 def test_escolhe_um_por_tipo_e_ignora_nota_baixa():
     pauta = pauta_do_dia("2027-01-04")
     termos = [b.termo for b in pauta.buscas]
-    cands = [Produto(f"P{t}{i}", 10, f"l{t}{i}", "", "shopee", vendas=100 * (i + 1), nota=4.8, busca=t)
+    cands = [Produto(f"P{t}{i}", 10, f"l{t}{i}", "", "shopee", vendas=100 * (i + 1), nota=4.9, busca=t)
              for t in termos for i in range(2)]
-    cands.append(Produto("Ruim", 5, "ruim", "", "shopee", vendas=99999, nota=3.0, busca=termos[0]))
+    cands.append(Produto("Ruim", 5, "ruim", "", "shopee", vendas=99999, nota=4.6, busca=termos[0]))
     escolhidos = escolher(pauta, cands, 5)
     assert [e.produto.busca for e in escolhidos] == termos
     assert all(e.produto.link != "ruim" for e in escolhidos)
@@ -67,13 +67,3 @@ def test_telegram_so_vale_clique_do_dono(monkeypatch):
     assert telegram.decisao("2027-01-04") == "aprovar"
     assert telegram.decisao("2027-01-06") is None
 
-
-def test_acha_video_no_html_da_pagina(monkeypatch):
-    from automacao import video
-
-    class Resp:
-        status_code = 200
-        text = ('"video_info_list":[{"url":"https:\\/\\/down-ws-br.vod.susercontent.com\\/api\\/v4\\/x.16000081.mp4"},'
-                '{"url":"https://mms.vod.susercontent.com/api/v4/x.default.mp4"}] "https://outro.site/a.mp4"')
-    monkeypatch.setattr(video.requests, "get", lambda *a, **k: Resp())
-    assert video.url_do_video("https://shopee.com.br/product/1/2") == "https://mms.vod.susercontent.com/api/v4/x.default.mp4"

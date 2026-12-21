@@ -1,52 +1,26 @@
-"""Vídeos dos produtos: pega o vídeo do anúncio na página da Shopee e monta as lâminas em vídeo
-(1080x1350, até 12 s, sem o áudio original) com o texto do achado por cima."""
-import re
+"""Lâminas em vídeo (1080x1350, até 12 s, sem áudio original) com o texto do achado por cima.
+O vídeo vem de um arquivo enviado por você ou, se não houver, da foto do produto animada."""
 import subprocess
 from pathlib import Path
 
-import requests
 from PIL import Image, ImageDraw
 
 from . import carrossel as c
 
 LARGURA, ALTURA = c.LARGURA, c.ALTURA
 DURACAO = 12
-CAB = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-    "Accept": "text/html", "Accept-Language": "pt-BR,pt;q=0.9",
-}
-PADRAO_VIDEO = re.compile(r'https?:\\?/\\?/[^"\'\s<>]+?\.mp4')
 
 
-def url_do_video(pagina: str) -> str | None:
-    """Procura o vídeo do anúncio no HTML da página do produto. Prefere o de maior qualidade."""
-    try:
-        r = requests.get(pagina, headers=CAB, timeout=30)
-    except requests.RequestException as erro:
-        print(f"Vídeo: falha ao abrir {pagina}: {erro}")
-        return None
-    print(f"Vídeo: {pagina} -> HTTP {r.status_code}, {len(r.text)} bytes, {r.text.count('.mp4')} menções a .mp4")
-    if r.status_code != 200:
-        return None
-    urls = {u.replace("\\/", "/").replace("\\u002F", "/") for u in PADRAO_VIDEO.findall(r.text)}
-    urls = [u for u in urls if "vod.susercontent.com" in u]
-    if not urls:
-        return None
-    # ".default.mp4" é a versão original; senão pega a de maior código de qualidade
-    padrao = [u for u in urls if u.endswith(".default.mp4")]
-    return padrao[0] if padrao else sorted(urls)[-1]
-
-
-def baixar(url: str, destino: Path) -> Path | None:
-    try:
-        with requests.get(url, headers=CAB, timeout=60, stream=True) as r:
-            r.raise_for_status()
-            with open(destino, "wb") as f:
-                for parte in r.iter_content(1 << 16):
-                    f.write(parte)
-    except requests.RequestException:
-        return None
-    return destino if destino.stat().st_size > 50_000 else None
+def video_da_foto(foto: Path, saida: Path, segundos: int = 8) -> Path:
+    """Transforma a foto do produto num vídeo curto com zoom lento (efeito Ken Burns)."""
+    quadros = segundos * 30
+    filtro = (f"scale={LARGURA * 2}:{ALTURA * 2}:force_original_aspect_ratio=increase,crop={LARGURA * 2}:{ALTURA * 2},"
+              f"zoompan=z='min(zoom+0.0009,1.22)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={quadros}"
+              f":s={LARGURA}x{ALTURA}:fps=30")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(foto), "-vf", filtro,
+                    "-t", str(segundos), "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(saida)],
+                   check=True)
+    return saida
 
 
 def _gradiente(img: Image.Image, y0: int, y1: int, subir: bool) -> None:
