@@ -3,6 +3,7 @@
 Sem conta e sem custo: usa a cota grátis diária dos espaços (ZeroGPU). Se a cota acabar ou a fila
 estiver cheia, devolve None e a lâmina cai para a foto animada.
 """
+import os
 import shutil
 import time
 from pathlib import Path
@@ -48,7 +49,7 @@ def gerar(foto: Path, saida: Path, descricao: str = "") -> Path | None:
             continue
         inicio = time.time()
         try:
-            cliente = Client(espaco, verbose=False)
+            cliente = Client(espaco, verbose=False, token=os.environ.get("HF_TOKEN") or None)
             if rota == "/image_to_video":
                 resultado = cliente.predict(prompt=prompt, negative_prompt=NEGATIVO,
                                             input_image_filepath=handle_file(str(foto)), api_name=rota)

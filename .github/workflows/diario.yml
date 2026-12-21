@@ -20,12 +20,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt gradio_client
       - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Rodar
         env:
           SIMULADO: ${{ vars.SIMULADO || '1' }}
           EXIGIR_APROVACAO: ${{ vars.EXIGIR_APROVACAO || '1' }}
+          VIDEO_IA: ${{ vars.VIDEO_IA || '1' }}
           PERFIL: ${{ vars.PERFIL }}
           URL_PUBLICA: ${{ vars.URL_PUBLICA }}
           SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
@@ -34,6 +35,7 @@ jobs:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           ACAO="${{ github.event.inputs.acao }}"
           if [ -z "$ACAO" ]; then
