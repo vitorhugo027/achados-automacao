@@ -122,6 +122,11 @@ def montar(pasta: Path, titulo: str, itens: list[dict], perfil: str, com_video: 
         fonte = Path(item["video"]) if item.get("video") else None
         if fonte is None or not fonte.exists():
             foto.save(temporarios / f"foto_{n}.jpg", "JPEG", quality=95)
+            from . import config
+            if config.VIDEO_IA:
+                from . import ia_video
+                fonte = ia_video.gerar(temporarios / f"foto_{n}.jpg", temporarios / f"ia_{n}.mp4")
+        if fonte is None or not fonte.exists():
             fonte = video.video_da_foto(temporarios / f"foto_{n}.jpg", temporarios / f"animada_{n}.mp4")
         arte = video.sobreposicao_produto(n, item["nome"], item["beneficio"], item["preco"])
         caminhos.append(video.montar_lamina(fonte, arte, destino.with_suffix(".mp4")))

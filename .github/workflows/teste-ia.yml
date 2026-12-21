@@ -16,6 +16,7 @@ jobs:
       - run: ${{ github.event.inputs.comando }}
         env:
           SIMULADO: "1"
+          VIDEO_IA: "1"
           SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
           SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}

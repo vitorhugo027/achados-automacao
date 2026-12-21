@@ -34,3 +34,6 @@ URL_PUBLICA = env("URL_PUBLICA")
 TELEGRAM_TOKEN = env("TELEGRAM_TOKEN")
 TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID")
 EXIGIR_APROVACAO = env("EXIGIR_APROVACAO", "1") == "1"
+
+# Clipes com IA grátis (Hugging Face). Se falhar, usa a foto animada.
+VIDEO_IA = env("VIDEO_IA", "0") == "1"
